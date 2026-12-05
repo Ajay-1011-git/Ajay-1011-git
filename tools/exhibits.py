@@ -4,9 +4,9 @@ import math, random
 
 from lib import *
 
-T = 30.0
+T = 36.0
 STEPS = [0.6, 5.6, 10.6, 15.6]          # each step gets five seconds
-HOLD = 29.2                             # everything clears just before the loop restarts
+HOLD = 35.2                             # everything clears just before the loop restarts
 COPPER = "#d9773f"
 OK = "#3a7d1f"
 

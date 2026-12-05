@@ -1,13 +1,15 @@
 """The seven rooms. Each room is one stretch of wall: a title block, the painting under its light,
 and beside it a device playing a slow, four-step demo of the project, with numbered steps underneath.
-At the end of each loop the painting dims and an infrared pass draws the system's blueprint over it."""
+At the end of each loop the painting dims and a brass loupe stops on three details, each with a short
+catalogue note saying what that detail stands for in the project."""
 import math, random
 
 from lib import *
 from exhibits import (T, STEPS, HOLD, COPPER, on, g, laptop, tablet, phone, stepper,
                       kaaval_screen, codejury_screen, setu_screen, flood_screen, resq_screen, ram_screen, qalloc_screen)
 
-IR_A, SCAN_A, SCAN_B, IR_B = 21.0, 21.6, 23.6, 28.4
+IR_A, IR_B = 21.0, 34.4          # the loupe pass
+LOUPE_STOPS = [21.6, 26.0, 30.4]   # each detail holds about four seconds
 
 WINGS = {
     "putty": dict(ink=INK, mute=GRAPHITE, frame="walnut", dark=False),
@@ -19,87 +21,12 @@ WINGS = {
 def P_of(x, y, w, h):
     return lambda fx, fy: (x + fx * w, y + fy * h)
 
-def bp_box(t, x, y, w, h, label, sub=None, size=14):
-    out = [f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="{min(h / 2, 10):.1f}" fill="#0b0f05" fill-opacity=".72" stroke="{LIME}" stroke-width="1.7"/>']
-    ty = y + h / 2 + (size * .35 if not sub else -2)
-    out.append(t.text(x + w / 2, ty, label, size, "sans-m", LIME, "middle"))
-    if sub:
-        out.append(t.text(x + w / 2, ty + 16, sub, 11.5, "sans", LIME, "middle", extra='fill-opacity=".8"'))
-    return "".join(out)
-
-
-def bp_arrow(x1, y1, x2, y2, dashed=False):
-    a = math.atan2(y2 - y1, x2 - x1)
-    hx, hy = x2 - 9 * math.cos(a), y2 - 9 * math.sin(a)
-    l, r = (hx + 5 * math.cos(a + 1.57), hy + 5 * math.sin(a + 1.57)), (hx + 5 * math.cos(a - 1.57), hy + 5 * math.sin(a - 1.57))
-    da = ' stroke-dasharray="4 4"' if dashed else ""
-    return (f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{hx:.1f}" y2="{hy:.1f}" stroke="{LIME}" stroke-width="1.6"{da}/>'
-            f'<path d="M{x2:.1f},{y2:.1f} L{l[0]:.1f},{l[1]:.1f} L{r[0]:.1f},{r[1]:.1f} Z" fill="{LIME}"/>')
-
-
-
-def kaaval_bp(t, px, py, pw, ph, P):
-    o = []
-    bw, bh = pw * .40, 48
-    b1 = P(.06, .07); b2 = P(.54, .07)
-    o.append(bp_box(t, *b1, bw, bh, "Browser SDK", "WebAuthn, Web Crypto"))
-    o.append(bp_box(t, *b2, bw, bh, "Session key pair", "P-256, non-exportable"))
-    o.append(bp_arrow(b2[0], b2[1] + bh / 2, b1[0] + bw + 2, b1[1] + bh / 2))
-    g = P(.25, .33)
-    o.append(bp_box(t, *g, pw * .5, 58, "Gateway", "nonce, sequence, freshness, signature"))
-    o.append(bp_arrow(b1[0] + bw / 2, b1[1] + bh, b1[0] + bw / 2, g[1] - 2))
-    a = P(.06, .60); r = P(.56, .60)
-    o.append(bp_box(t, *a, pw * .36, 46, "Your app"))
-    o.append(bp_box(t, *r, pw * .38, 46, "Refused and logged"))
-    o.append(bp_arrow(g[0] + pw * .12, g[1] + 58, a[0] + pw * .18, a[1] - 2))
-    o.append(bp_arrow(g[0] + pw * .38, g[1] + 58, r[0] + pw * .19, r[1] - 2, dashed=True))
-    rd = P(.06, .80); db = P(.56, .80)
-    o.append(bp_box(t, *rd, pw * .36, 46, "Radar and Guardian"))
-    o.append(bp_box(t, *db, pw * .38, 46, "Chronicle dashboard"))
-    o.append(bp_arrow(r[0] + pw * .19, r[1] + 46, db[0] + pw * .19, db[1] - 2))
-    o.append(bp_arrow(r[0] + 10, r[1] + 46, rd[0] + pw * .30, rd[1] - 2, dashed=True))
-    return "".join(o)
-
-
-
-def codejury_bp(t, px, py, pw, ph, P):
-    o = []
-    names = [("Fixer A", "trained"), ("Critic", "attacks the patch"), ("Judge", "28 of 28 held out")]
-    bw, bh = pw * .25, 50
-    xs = [.05, .375, .70]
-    for (n, s), fx in zip(names, xs):
-        o.append(bp_box(t, *P(fx, .12), bw, bh, n, s))
-    for a, b in zip(xs, xs[1:]):
-        x1, y1 = P(a, .12); x2, _ = P(b, .12)
-        o.append(bp_arrow(x1 + bw + 2, y1 + bh / 2, x2 - 2, y1 + bh / 2))
-    sb = P(.38, .46)
-    o.append(bp_box(t, *sb, pw * .30, 54, "Sandbox", "isolated ARM64"))
-    jx, jy = P(.70, .12)
-    o.append(bp_arrow(jx + bw / 2, jy + bh, sb[0] + pw * .27, sb[1] - 2))
-    ev = P(.05, .74); ui = P(.62, .74)
-    o.append(bp_box(t, *ev, pw * .30, 50, "Evidence store", "SQLite"))
-    o.append(bp_box(t, *ui, pw * .32, 50, "Browser interface"))
-    o.append(bp_arrow(sb[0] + 20, sb[1] + 54, ev[0] + pw * .2, ev[1] - 2))
-    o.append(bp_arrow(ev[0] + pw * .30 + 2, ev[1] + 25, ui[0] - 2, ui[1] + 25))
-    return "".join(o)
-
-
 
 def det_box(x, y, w, h, color):
     c = 12
     p = f'M{x:.1f},{y + c:.1f} v{-c} h{c} M{x + w - c:.1f},{y:.1f} h{c} v{c} M{x + w:.1f},{y + h - c:.1f} v{c} h{-c} M{x + c:.1f},{y + h:.1f} h{-c} v{-c}'
     return (f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" fill="{color}" fill-opacity=".10"/>'
             f'<path d="{p}" stroke="{color}" stroke-width="2.6" fill="none" stroke-linecap="round"/>')
-
-
-
-def setu_bp(t, px, py, pw, ph, P):
-    return bp_rows(t, P, pw, [(.08, [(.04, "Webcam", None), (.365, "Hand landmarks", None), (.69, "Classifier", "40 signs, 510k params")]),
-                              (.35, [(.365, "Decide", "translate, clarify, refuse")]),
-                              (.55, [(.365, "Spoken English", None)]),
-                              (.80, [(.04, "Speech", None), (.365, "ISL gloss", None), (.69, "3D avatar", "into the call via OBS")])],
-                   links=[((0, 2), (1, 0)), ((1, 0), (2, 0))])
-
 
 
 def flood_defs(t, pw, ph):
@@ -109,51 +36,6 @@ def flood_defs(t, pw, ph):
             '<feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G"/></filter>'
             '<linearGradient id="waterbody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#77705a" stop-opacity=".62"/>'
             '<stop offset=".45" stop-color="#4f4b3b" stop-opacity=".78"/><stop offset="1" stop-color="#2f2c22" stop-opacity=".9"/></linearGradient>')
-
-
-
-def flood_bp(t, px, py, pw, ph, P):
-    o, bw = [], pw * .40
-    nodes = [(.05, .07, "1A: GEFS ensemble", "31 runs, 72 hours"), (.55, .07, "1B: downscale", "terrain, sensors"),
-             (.30, .36, "2: shallow-water GNN", "solver as fallback"),
-             (.05, .65, "3: risk ranking", "per building"), (.55, .65, "4: scene and alert", "CAP 1.2, six languages")]
-    for fx, fy, n, s in nodes:
-        o.append(bp_box(t, *P(fx, fy), bw, 54, n, s))
-    a, b, c, d, e = (P(fx, fy) for fx, fy, *_ in nodes)
-    o.append(bp_arrow(a[0] + bw + 2, a[1] + 27, b[0] - 2, b[1] + 27))
-    o.append(bp_arrow(b[0] + bw * .4, b[1] + 54, c[0] + bw * .8, c[1] - 2))
-    o.append(bp_arrow(c[0] + bw * .2, c[1] + 54, d[0] + bw * .6, d[1] - 2))
-    o.append(bp_arrow(d[0] + bw + 2, d[1] + 27, e[0] - 2, e[1] + 27))
-    return "".join(o)
-
-
-
-def resq_bp(t, px, py, pw, ph, P):
-    return bp_rows(t, P, pw, [(.07, [(.04, "Flutter app", "one-tap SOS, silent panic"), (.365, "GPS fix", "WGS84"), (.69, "DIGIPIN", "10 characters")]),
-                              (.40, [(.69, "Cloud Firestore", "one officer per incident")]),
-                              (.72, [(.04, "Family circle", None), (.365, "Coast Guard", "fisherman mode"), (.69, "Officer", "live map, ETA")])],
-                   links=[((0, 2), (1, 0)), ((1, 0), (2, 2))])
-
-
-
-def ram_bp(t, px, py, pw, ph, P):
-    o, bw = [], pw * .84
-    steps = [("Usage trace", None), ("Transformer", "next-app probabilities"), ("PPO agent", "RAM pressure, battery"), ("Hot, warm, cold", "three-tier cache"), ("React dashboard", None)]
-    for i, (n, s) in enumerate(steps):
-        x, y = P(.08, .06 + i * .19)
-        o.append(bp_box(t, x, y, bw, 52, n, s))
-        if i:
-            o.append(bp_arrow(x + bw / 2, y - ph * .19 + 52 + 2, x + bw / 2, y - 2))
-    return "".join(o)
-
-
-
-def qalloc_bp(t, px, py, pw, ph, P):
-    return bp_rows(t, P, pw, [(.08, [(.04, "QAOA circuit", "cost and mixer layers"), (.365, "Learned allocator", "hardware-aware"), (.69, "Chip layout", "real coupling map")]),
-                              (.40, [(.69, "Resynthesis", "equivalent rewrite")]),
-                              (.72, [(.365, "Shorter circuit", "fewer gates"), (.69, "Quantum hardware", None)])],
-                   links=[((0, 2), (1, 0)), ((1, 0), (2, 1))])
-
 
 
 def track_light(t, cx, py, pw):
@@ -169,41 +51,7 @@ def track_light(t, cx, py, pw):
             f'<rect x="{cx - half:.0f}" y="{ty - 4}" width="{2 * half:.0f}" height="5" rx="2.5" fill="#1d1d1d"/>{heads}')
 
 
-def bp_rows(t, P, pw, rows, links=()):
-    o, bw, bh = [], pw * .29, 50
-    pos = {}
-    for r, (fy, items) in enumerate(rows):
-        for i, (fx, n, s) in enumerate(items):
-            x, y = P(fx, fy)
-            pos[r, i] = (x, y)
-            o.append(bp_box(t, x, y, bw, bh, n, s, size=12.5))
-            if i:
-                px_, _ = pos[r, i - 1]
-                o.append(bp_arrow(px_ + bw + 2, y + bh / 2, x - 2, y + bh / 2))
-    for (r1, i1), (r2, i2) in links:
-        (x1, y1), (x2, y2) = pos[r1, i1], pos[r2, i2]
-        o.append(bp_arrow(x1 + bw / 2, y1 + bh, x2 + bw / 2, y2 - 2))
-    return "".join(o)
-
-
 # ── the infrared pass: flat, slow, on the painting itself ─────────────────
-def infrared(t, px, py, pw, ph, blueprint):
-    t.defs.append(ir_filter("ir"))
-    dim = t.keyframes([(0, "opacity:0"), (IR_A, "opacity:0"), (IR_A + .7, "opacity:.55"), (IR_B, "opacity:.55"), (IR_B + .8, "opacity:0"), (T, "opacity:0")], timing="ease-in-out")
-    a, b, c = SCAN_A / T, SCAN_B / T, (IR_B + .8) / T
-    t.defs.append(f'<clipPath id="irc"><rect x="{px}" y="{py}" width="0" height="{ph}"><animate attributeName="width" dur="{T}s" repeatCount="indefinite" calcMode="spline" '
-                  f'values="0;0;{pw};{pw};0" keyTimes="0;{a:.4f};{b:.4f};{c:.4f};1" keySplines="0 0 1 1;.45 0 .25 1;0 0 1 1;0 0 1 1"/></rect></clipPath>')
-    t.defs.append('<filter id="scanglow" x="-400%" y="0" width="900%" height="100%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>')
-    scan = (f'<rect x="{px - 2}" y="{py}" width="4" height="{ph}" fill="{LIME}" filter="url(#scanglow)">'
-            f'<animate attributeName="x" dur="{T}s" repeatCount="indefinite" calcMode="spline" values="{px - 2};{px - 2};{px + pw - 2};{px + pw - 2}" '
-            f'keyTimes="0;{a:.4f};{b:.4f};1" keySplines="0 0 1 1;.45 0 .25 1;0 0 1 1"/></rect>')
-    ir = t.window(IR_A + .3, IR_B + .8, .5, 0)
-    sv = t.window(SCAN_A, SCAN_B + .3, .2, 0)
-    bpv = t.window(SCAN_A + 1.0, IR_B + .6, .8, 0)
-    tag = pill(t, px + 14, py + ph - 24, "Infrared: the system under the paint", pip=LIME, size=13)
-    return (f'<rect class="{dim}" x="{px}" y="{py}" width="{pw}" height="{ph}" fill="#000"/>'
-            f'<g class="{ir}"><g clip-path="url(#irc)"><g transform="translate({px},{py})" filter="url(#ir)" opacity=".85"><use href="#P"/></g></g>'
-            f'<g class="{sv}">{scan}</g></g><g class="{bpv}">{blueprint}{tag}</g>')
 
 
 def sheen(t, px, py, pw, ph):
@@ -216,6 +64,52 @@ def sheen(t, px, py, pw, ph):
 def glow_on(t, x, y, a, b, color=LIME, r=26):
     ring = t.keyframes([(0, "opacity:0;transform:scale(.5)"), (1.0, "opacity:.9;transform:scale(1)"), (2.0, "opacity:0;transform:scale(1.6)")], dur=2.0, timing="ease-out")
     return g(on(t, a, b, rise=0), f'<circle class="{ring}" cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="none" stroke="{color}" stroke-width="3"/><circle cx="{x:.1f}" cy="{y:.1f}" r="6" fill="{color}"/>')
+
+
+# ── the loupe: three details, slowly, each with a catalogue note ─────────
+def loupe(t, px, py, pw, ph, details):
+    R = min(66, pw * .21)
+    m = 2.3
+    dim = t.keyframes([(0, "opacity:0"), (IR_A, "opacity:0"), (IR_A + .8, "opacity:.42"), (IR_B, "opacity:.42"), (IR_B + .8, "opacity:0"), (T, "opacity:0")], timing="ease-in-out")
+    out = [f'<rect class="{dim}" x="{px}" y="{py}" width="{pw}" height="{ph}" fill="#000"/>']
+    pts = [(px + fx * pw, py + fy * ph) for fx, fy, *_ in details]
+    # the brass loupe glides from stop to stop
+    sx, sy = px + pw + R, py + ph + R
+    frames = [(0, f"opacity:0;transform:translate({sx:.0f}px,{sy:.0f}px)"), (IR_A, f"opacity:0;transform:translate({sx:.0f}px,{sy:.0f}px)")]
+    for i, (x, y) in enumerate(pts):
+        a = LOUPE_STOPS[i]
+        frames += [(a, f"opacity:1;transform:translate({x:.0f}px,{y:.0f}px)"), (a + 3.8, f"opacity:1;transform:translate({x:.0f}px,{y:.0f}px)")]
+    frames += [(IR_B + .4, f"opacity:0;transform:translate({pts[-1][0]:.0f}px,{pts[-1][1]:.0f}px)"), (T, f"opacity:0;transform:translate({sx:.0f}px,{sy:.0f}px)")]
+    glide = t.keyframes(frames, timing="cubic-bezier(.45,0,.25,1)")
+    gid = t.uid("brass")
+    t.defs.append(f'<linearGradient id="{gid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{BRASS_HI}"/><stop offset=".5" stop-color="{BRASS}"/><stop offset="1" stop-color="{BRASS_LO}"/></linearGradient>'
+                  f'<radialGradient id="{gid}g" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient>')
+    # magnified views, one per stop, sitting under the moving ring
+    for i, ((fx, fy, *_), (x, y)) in enumerate(zip(details, pts)):
+        a = LOUPE_STOPS[i]
+        cid = t.uid("lens")
+        t.defs.append(f'<clipPath id="{cid}"><circle cx="{x:.1f}" cy="{y:.1f}" r="{R - 4:.1f}"/></clipPath>')
+        view = t.window(a + .15, a + 3.75, .45, 0)
+        out.append(f'<g class="{view}"><g clip-path="url(#{cid})"><use href="#P" xlink:href="#P" transform="translate({x - m * fx * pw:.1f},{y - m * fy * ph:.1f}) scale({m})"/></g></g>')
+    ring = (f'<line x1="{R * .7:.1f}" y1="{R * .7:.1f}" x2="{R * 1.55:.1f}" y2="{R * 1.55:.1f}" stroke="#3b2a12" stroke-width="{R * .26:.1f}" stroke-linecap="round"/>'
+            f'<line x1="{R * .7:.1f}" y1="{R * .7:.1f}" x2="{R * 1.55:.1f}" y2="{R * 1.55:.1f}" stroke="#6b4a22" stroke-width="{R * .18:.1f}" stroke-linecap="round"/>'
+            f'<circle r="{R - 4:.1f}" fill="url(#{gid}g)"/>'
+            f'<circle r="{R:.1f}" fill="none" stroke="url(#{gid})" stroke-width="8"/><circle r="{R + 4:.1f}" fill="none" stroke="#3a2a0c" stroke-opacity=".5" stroke-width="1"/>')
+    out.append(f'<g class="{glide}" style="transform-box:view-box;transform-origin:0 0"><g filter="url(#lift)">{ring}</g></g>')
+    # catalogue notes, always inside the painting, on the side away from the loupe
+    cw = min(300, pw - 28)
+    for i, ((fx, fy, title, body), (x, y)) in enumerate(zip(details, pts)):
+        a = LOUPE_STOPS[i]
+        lines = wrap(body, 14.5, "sans", cw - 28)
+        ch = 66 + len(lines) * 19
+        cy = py + 14 if fy > .55 else py + ph - ch - 14
+        cx = px + (pw - cw) / 2
+        note = (f'<rect x="{cx:.0f}" y="{cy:.0f}" width="{cw:.0f}" height="{ch}" rx="4" fill="#f6f2e7" fill-opacity=".97" filter="url(#lift)"/>'
+                + t.text(cx + 14, cy + 22, f"Detail {i + 1} of {len(details)}", 11.5, "sans-m", "#8a7a55")
+                + t.text(cx + 14, cy + 47, title, 19, "display", INK)
+                + "".join(t.text(cx + 14, cy + 70 + k * 19, l, 14.5, "sans", "#3d3b36") for k, l in enumerate(lines)))
+        out.append(g(t.window(a + .3, a + 3.8, .45, 8), note))
+    return "".join(out)
 
 
 # ── room layout ───────────────────────────────────────────────────────────
@@ -258,7 +152,10 @@ def build_room(cfg):
     py = ex_y + (row_h - ph) / 2
     dy = ex_y + (row_h - dev_h) / 2
     plaque_y = py + ph + 34
-    step_y = max(plaque_y + (70 if S["frame"] != "none" else 46), dy + dev_h + 40) + 26
+    lw = max(pw + 150, 330)
+    label = wrap(cfg["label"], 17, "display", lw)
+    label_y = plaque_y + (86 if S["frame"] != "none" else 66)
+    step_y = max(label_y + len(label) * 23, dy + dev_h + 40) + 30
     H = int(step_y + 110)
     t.h = H
     t.defs.append(f'<image id="P" width="{pw}" height="{ph}" href="{uri}" xlink:href="{uri}" preserveAspectRatio="none"/>')
@@ -275,15 +172,18 @@ def build_room(cfg):
         t.add(track_light(t, px + pw / 2, py, pw))
         cap = cfg["caption"]
         t.add(t.text(px, py + ph + 30, cap[0], 14, "sans-m", INK) + t.text(px, py + ph + 50, cap[1], 14, "sans", "#5f6368"))
+        t.add("".join(t.text(px, label_y + k * 23, l, 17, "display", "#3d3b36") for k, l in enumerate(label)))
     else:
         t.add(picture_light(t, px + pw / 2, py - 18, pw, dark=S["dark"], cone_h=ph * .9))
         s, _ = brass_plaque(t, px + pw / 2, plaque_y, cfg["plaque"])
         t.add(s)
+        t.add("".join(t.text(px + pw / 2, label_y + k * 23, l, 17, "display", S["mute"] if not S["dark"] else "#b9b5ab", "middle") for k, l in enumerate(label)))
     t.add(frame(px, py, pw, ph, S["frame"]))
     reveal = t.once([(0, "opacity:0"), (100, "opacity:1")], 1.6, .3)
     t.add(f'<g class="{reveal}"><g transform="translate({px},{py})"><use href="#P"/></g></g>')
-    t.add(f'<g clip-path="url(#pclip)">{sheen(t, px, py, pw, ph)}{cfg["overlay"](t, px, py, pw, ph, P)}'
-          f'{infrared(t, px, py, pw, ph, cfg["blueprint"](t, px, py, pw, ph, P))}</g>')
+    lift_filter(t)
+    t.add(f'<g clip-path="url(#pclip)">{sheen(t, px, py, pw, ph)}{cfg["overlay"](t, px, py, pw, ph, P)}</g>')
+    t.add(loupe(t, px, py, pw, ph, cfg["details"]))
     kind = cfg["device"]
     if kind == "laptop":
         d, _ = laptop(t, dx, dy, dev_w, cfg["screen"])
@@ -349,7 +249,7 @@ def flood_overlay(t, px, py, pw, ph, P):
     return "".join(out)
 
 
-TARGET, SHIP = (.585, .64), (.728, .385)
+TARGET, SHIP = (.585, .64), (.812, .397)
 
 
 def resq_overlay(t, px, py, pw, ph, P):
@@ -412,7 +312,7 @@ ROOMS["room-1-kaaval"] = dict(
     info=dict(title="KAAVAL", tagline="A stolen cookie is worthless here.",
               body="Phishing kits steal the session cookie after you log in. KAAVAL binds every session to a key your browser can never export, and checks a fresh signature on every request, so a stolen cookie gets nowhere.",
               meta="2026. Python, FastAPI, Web Crypto, WebAuthn.", credit="Team of four: Ajay (browser SDK), Rohith, Adhi and Sai.", link="github.com/Ajay-1011-git/KAAVAL"),
-    overlay=kaaval_overlay, blueprint=kaaval_bp,
+    overlay=kaaval_overlay, details=[(0.79, 0.81, 'The letter in his hand', 'Opened only once its seal checks out. KAAVAL checks a signature on every request.'), (0.73, 0.43, 'Wax seals', 'Proof a message is his. KAAVAL’s seal is a key your browser can never export.'), (0.13, 0.37, 'The scales', 'Nothing is taken on trust. Each request is weighed again at the gateway.')], label='A merchant’s seal proved a letter was his. KAAVAL seals every request.',
     alt="Room 1, KAAVAL. A laptop shows a passkey sign-in, signed requests, a stolen cookie being refused, and the incident explained, beside Holbein's merchant sealing his letters.")
 
 ROOMS["room-2-codejury"] = dict(
@@ -423,7 +323,7 @@ ROOMS["room-2-codejury"] = dict(
     info=dict(title="CodeJury", tagline="Three models argue. The sandbox decides.",
               body="A jury of models repairs Python bugs: a trained fixer proposes a patch, a critic attacks it, a judge rules, and nothing counts until it passes in an isolated sandbox. The selected judge passes 28 of 28 held-out checks.",
               meta="2026. Python, fine-tuned language models, an ARM64 sandbox, SQLite.", credit="Built with Sarvesh.", link="github.com/Ajay-1011-git/CodeJury"),
-    overlay=codejury_overlay, blueprint=codejury_bp,
+    overlay=codejury_overlay, details=[(0.31, 0.35, 'The syndic who rises', 'Someone always objects. CodeJury’s critic attacks every patch.'), (0.42, 0.47, 'The chairman', 'One voice rules. A judge model weighs the argument and decides.'), (0.5, 0.71, 'The sample book', 'Evidence on the table. Every patch is run in a sandbox and recorded.')], label='Five men judged the cloth. Three models judge the code.',
     alt="Room 2, CodeJury. A failing test, a fixer's patch, a critic and a judge, and a sandbox run that passes, beside Rembrandt's cloth inspectors.")
 
 ROOMS["room-3-setu"] = dict(
@@ -434,7 +334,7 @@ ROOMS["room-3-setu"] = dict(
     info=dict(title="Setu", tagline="An interpreter that joins your video call.",
               body="Setu sits in an ordinary call as a participant, turning Indian Sign Language into speech and speech into signs on a 3D avatar. When it is unsure of a sign, it asks instead of guessing. 40 signs at 76.1% held-out accuracy.",
               meta="2026. Python, hand landmarks, a learned sign classifier, a 3D avatar, OBS.", credit="Solo build for hack '26.", link="github.com/Ajay-1011-git/Gestura"),
-    overlay=setu_overlay, blueprint=setu_bp,
+    overlay=setu_overlay, details=[(0.66, 0.42, 'Christ’s hand', 'The whole story is told in one gesture. Setu turns gestures into speech.'), (0.33, 0.53, 'Matthew’s hand', '“Me?”, asked without a word. Signs carry meaning just like speech.'), (0.21, 0.6, 'The coin counters', 'Two of them never look up. Setu makes sure no one on a call is left out.')], label='One pointing hand carries this whole story. Setu reads hands.',
     alt="Room 3, Setu. A video call where Setu joins, voices a signer, signs for a speaker, and asks when unsure, beside Caravaggio's pointing hands.")
 
 ROOMS["room-4-flood"] = dict(
@@ -445,7 +345,7 @@ ROOMS["room-4-flood"] = dict(
     info=dict(title="Hyperlocal flood prediction", tagline="Seventy-two hours of warning, street by street.",
               body="A 31-member global weather forecast is carried down to a metre-scale simulation of the VIT Vellore campus, stepped by a shallow-water GNN on 7,458 mesh nodes, then turned into risk rankings and a government-format alert. Missing data is flagged, never invented.",
               meta="2026. Python, FastAPI, NOAA GEFS, CartoDEM, a shallow-water GNN, React Three Fiber.", credit="By Ajay M.", link="github.com/Ajay-1011-git/Hyper-Local-Flood-prediction"),
-    overlay=flood_overlay, blueprint=flood_bp,
+    overlay=flood_overlay, details=[(0.61, 0.28, 'The umbrella', 'Everyone here trusted the sky. A 72-hour forecast is better.'), (0.27, 0.3, 'The buildings', 'Each block floods differently. The model ranks every building by risk.'), (0.38, 0.5, 'The man crossing', 'He cannot see the next hour. A warning in his own language could.')], label='Paris in the rain, 1877. Tomorrow’s rain, street by street.',
     alt="Room 4, flood prediction. A tablet shows rainfall forecasts, water spreading across campus, buildings ranked by risk and a warning, while Caillebotte's rainy Paris street floods.")
 
 ROOMS["room-5-resqpin"] = dict(
@@ -456,7 +356,7 @@ ROOMS["room-5-resqpin"] = dict(
     info=dict(title="ResQPIN", tagline="An SOS nobody can misread.",
               body="One tap sends an SOS with a 10-character DIGIPIN instead of raw coordinates. Firestore assigns exactly one officer, and the victim, the officer and the family follow each other on one live map. A silent panic mode fires from the volume button.",
               meta="Dart, Flutter, Firebase, Google Maps, Kotlin.", link="github.com/Ajay-1011-git/resQPIN"),
-    overlay=resq_overlay, blueprint=resq_bp,
+    overlay=resq_overlay, details=[(0.69, 0.17, 'The waving man', 'A signal nobody could place. ResQPIN sends a precise DIGIPIN.'), (0.812, 0.397, 'The ship on the horizon', 'Rescue was near but unaware. ResQPIN assigns an officer at once.'), (0.3, 0.56, 'The old man', 'Waiting with no news. In ResQPIN, family follows the rescue live.')], label='They waved at a ship that couldn’t find them.',
     alt="Room 5, ResQPIN. A phone sends an SOS, turns GPS into a DIGIPIN, assigns an officer and alerts the family, while the raft's survivors are located and a ship is routed to them.")
 
 ROOMS["room-6-ramwise"] = dict(
@@ -467,7 +367,7 @@ ROOMS["room-6-ramwise"] = dict(
     info=dict(title="RAMWise", tagline="Your next app, already in memory.",
               body="Android evicts apps with plain LRU. RAMWise predicts the next app with a Transformer and lets a PPO agent place apps across hot, warm and cold tiers. In its benchmark, launches are 65.5% faster and the hit rate rises from 0.55 to 0.88.",
               meta="2026. Python, a Transformer, PPO reinforcement learning, React.", credit="Made during an internship at KnackForge Soft Solutions.", link="github.com/Ajay-1011-git/RAMWise"),
-    overlay=ram_overlay, blueprint=ram_bp,
+    overlay=ram_overlay, details=[(0.18, 0.3, 'The lamp of memory', 'She keeps it burning. RAMWise keeps your next app warm in memory.'), (0.5, 0.2, 'Her gaze', 'Looking ahead. The model predicts the app you will open next.'), (0.45, 0.88, 'The second vessel', 'What is not needed is set aside. Unused apps move to cold memory.')], label='The goddess of memory. RAMWise decides what she keeps.',
     alt="Room 6, RAMWise. A phone learns a morning routine, predicts the next app, preloads it and opens it faster, beside Mnemosyne, goddess of memory.")
 
 ROOMS["room-7-qalloc"] = dict(
@@ -478,5 +378,5 @@ ROOMS["room-7-qalloc"] = dict(
     info=dict(title="QALLOC", tagline="Quantum circuits, placed well and cut short.",
               body="A quantum compiler for QAOA circuits. It learns where to place each logical qubit on a real chip, taking the chip's wiring into account, then rewrites the circuit into an equivalent that is cheaper to run.",
               meta="2026. Python, machine learning, quantum circuits.", credit="Research supervised by Prof. M. Bhuvaneswari, VIT."),
-    overlay=qalloc_overlay, blueprint=qalloc_bp,
+    overlay=qalloc_overlay, details=[(0.5, 0.27, 'The bird in the glass', 'A delicate state, easily lost. Qubits are just as fragile.'), (0.5, 0.1, 'The hand on the valve', 'One small change decides the outcome. The compiler rewrites gates to keep circuits short.'), (0.38, 0.33, 'The experimenter', 'He decides every step. QALLOC decides where each qubit sits on the chip.')], label='An experiment at the edge of 1768 science, lit by one candle.',
     alt="Room 7, QALLOC. A compiler takes a QAOA circuit, places its qubits on a chip and rewrites it shorter, beside Wright's air-pump experiment by candlelight.")

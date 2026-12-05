@@ -17,6 +17,35 @@ def wordmark(t, baseline):
 
 # ═════════════════════════════ Entrance hall ═══════════════════════════════
 ENTRANCE_H = 760
+COL_H, COL_TOP = 640, 26
+
+
+def columns(t):
+    """Two gilded angels on Corinthian columns, one each side of the name. The photo is toned to the
+    museum's stone with the gilding kept, mirrored for the right side, and fades into the wall at its foot."""
+    import base64
+    from PIL import Image
+    import os
+    path = os.path.join(SRC, "angel-column.webp")
+    iw, ih = Image.open(path).size
+    cw = COL_H * iw / ih
+    uri = "data:image/webp;base64," + base64.b64encode(open(path, "rb").read()).decode()
+    t.defs.append(f'<image id="col" width="{cw:.1f}" height="{COL_H}" href="{uri}" xlink:href="{uri}"/>')
+    t.defs.append(f'<linearGradient id="colfade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>'
+                  f'<mask id="colmask" maskUnits="userSpaceOnUse" x="0" y="0" width="{W}" height="{ENTRANCE_H}"><rect x="0" y="{COL_TOP}" width="{W}" height="{COL_H}" fill="url(#colfade)"/></mask>'
+                  '<radialGradient id="halo"><stop offset="0" stop-color="#fff6d8" stop-opacity=".75"/><stop offset=".5" stop-color="#f3dfa0" stop-opacity=".22"/><stop offset="1" stop-color="#f3dfa0" stop-opacity="0"/></radialGradient>'
+                  '<filter id="colshadow" x="-20%" y="-5%" width="140%" height="110%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#3a3528" flood-opacity=".28"/></filter>')
+    out = []
+    for side, cx, delay in (("L", 128, .2), ("R", W - 128, .45)):
+        x = cx - cw / 2
+        rise = t.once([(0, "opacity:0;transform:translateY(60px)"), (100, "opacity:1;transform:none")], 2.4, delay)
+        glow = t.keyframes([(0, "opacity:.55;transform:scale(.96)"), (4.5, "opacity:1;transform:scale(1.04)"), (9, "opacity:.55;transform:scale(.96)")], dur=9, timing="ease-in-out",
+                           extra_css=f"animation-delay:-{3 if side == 'R' else 0}s")
+        use = (f'<use href="#col" xlink:href="#col" transform="translate({x:.1f},{COL_TOP})"/>' if side == "L" else
+               f'<use href="#col" xlink:href="#col" transform="translate({x + cw:.1f},{COL_TOP}) scale(-1,1)"/>')
+        out.append(f'<g class="{rise}"><circle class="{glow}" cx="{cx}" cy="{COL_TOP + COL_H * .2:.0f}" r="{cw * .78:.0f}" fill="url(#halo)"/>'
+                   f'<g mask="url(#colmask)" filter="url(#colshadow)">{use}</g></g>')
+    return "".join(out)
 WORD_BASE = ENTRANCE_H + 60     # the wordmark sits across the join with the next image
 
 
@@ -24,8 +53,8 @@ def entrance():
     H = ENTRANCE_H
     t = Tile("entrance", H, loop=4)
     t.add(page_wall(t, H))
-    t.add(f'<circle cx="112" cy="70" r="22" fill="none" stroke="{INK}" stroke-width="1.5"/>' + t.text(112, 80, "A", 26, "display", INK, "middle"))
-    t.add(t.text(1104, 76, "github.com/Ajay-1011-git", 15, "sans", INK, "end"))
+    t.add(f'<circle cx="600" cy="84" r="22" fill="none" stroke="{INK}" stroke-width="1.5"/>' + t.text(600, 94, "A", 26, "display", INK, "middle"))
+    t.add(columns(t))
     s = "Now showing seven works"
     w = measure(s, 15, "sans-m") + 46
     pulse = t.keyframes([(0, "opacity:1"), (1, "opacity:.25"), (2, "opacity:1")], dur=2, timing="ease-in-out")
@@ -40,7 +69,7 @@ def entrance():
     t.add(f'<g class="{c3}">' + t.text(600, 392, "Ajay M. studies computer science at VIT Vellore, class of 2028,", 18, "sans", GRAPHITE, "middle")
           + t.text(600, 418, "and works on graph learning, quantum compilation and trustworthy AI.", 18, "sans", GRAPHITE, "middle") + "</g>")
     t.add(wordmark(t, WORD_BASE))
-    return t.save("Ajay M. Machine-learning systems, hung beside the old masters. Now showing seven works.")
+    return t.save("Ajay M., between two gilded angels on Corinthian columns. Machine-learning systems, hung beside the old masters. Now showing seven works.")
 
 
 # ═════════════════════════════ Admission ticket ════════════════════════════
@@ -232,58 +261,77 @@ ARCHIVE = [
     ("A-07", "check-comp", "A single file that tells you whether a Linux PC is fit for heavy compute.", "Python", "check-comp"),
     ("A-08", "2D platformer", "A Unity side-scroller with combat, enemy AI and parallax backgrounds.", "C#, Unity", "2d-platformer"),
 ]
-CARD_H = 320
+CARD_H = 360
+CAB_L, CAB_R, SIDE = 63, 1137, 14            # the card cabinet, in page coordinates
+WOOD = ('<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5230"/><stop offset=".45" stop-color="#5a3a1f"/><stop offset="1" stop-color="#3a2512"/></linearGradient>'
+        '<linearGradient id="woodside" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a2512"/><stop offset=".5" stop-color="#6b4626"/><stop offset="1" stop-color="#3a2512"/></linearGradient>'
+        '<linearGradient id="cavity" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#140c06"/><stop offset="1" stop-color="#2a1a0d"/></linearGradient>'
+        f'<linearGradient id="br" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{BRASS_HI}"/><stop offset=".55" stop-color="{BRASS}"/><stop offset="1" stop-color="{BRASS_LO}"/></linearGradient>')
 
 
 def archive_head():
     H = 460
     t = Tile("archive", H)
+    t.defs.append(WOOD)
     t.add(page_wall(t, H))
-    t.add(route_line(t, 0, H, stations=[(250, "A")]))
-    t.add(room_plate(t, 96, 220, "A", ("Archive", "In storage: earlier and smaller works")))
-    t.defs.append('<linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6b4626"/><stop offset=".5" stop-color="#4a2f18"/><stop offset="1" stop-color="#2f1d0e"/></linearGradient>'
-                  f'<linearGradient id="br" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{BRASS_HI}"/><stop offset="1" stop-color="{BRASS_LO}"/></linearGradient>')
-    x, y, w, h = 560, 270, 560, 150
-    rnd = random.Random(2)
-    cards = []
-    for i in range(15):
-        cx = x + 24 + i * 34
-        lift = t.keyframes([(0, "transform:translateY(0px)"), (1.5 + i * .15, "transform:translateY(0px)"), (1.9 + i * .15, "transform:translateY(-12px)"),
-                            (2.4 + i * .15, "transform:translateY(0px)"), (9, "transform:translateY(0px)")], dur=9, timing=EASE)
-        tab = rnd.choice([0, 1, 2])
-        cards.append(f'<g class="{lift}"><rect x="{cx}" y="{y - 46}" width="110" height="60" fill="#fbf7ec" stroke="#d8cfba"/>'
-                     f'<rect x="{cx + 10 + tab * 30}" y="{y - 54}" width="30" height="12" rx="3" fill="#fbf7ec" stroke="#d8cfba"/></g>')
-    t.add("".join(cards[::-1]))
-    t.add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="url(#wood)"/><rect x="{x}" y="{y}" width="{w}" height="6" fill="#7b5532"/>'
-          f'<rect x="{x + 12}" y="{y + 14}" width="{w - 24}" height="{h - 28}" fill="none" stroke="#1d1208" stroke-opacity=".5"/>')
-    t.add(f'<rect x="{x + w / 2 - 90}" y="{y + 34}" width="180" height="56" rx="3" fill="url(#br)"/><rect x="{x + w / 2 - 80}" y="{y + 42}" width="160" height="40" fill="#fbf7ec"/>'
-          + t.text(x + w / 2, y + 69, "Archive", 22, "type", INK, "middle"))
-    t.add(f'<path d="M{x + w / 2 - 46},{y + 112} q46,22 92,0" stroke="url(#br)" stroke-width="7" fill="none" stroke-linecap="round"/>')
-    t.add(t.text(100, 330, "Each card opens the repository.", 15, "sans", GRAPHITE))
-    return t.save("Archive: a card catalogue drawer of earlier and smaller works.")
+    t.add(route_line(t, 0, H, stations=[(170, "A")]))
+    t.add(room_plate(t, 96, 140, "A", ("Archive", "In storage: earlier and smaller works")))
+    t.add(t.text(W - 96, 170, "Each card opens its repository.", 15, "sans", GRAPHITE, "end"))
+    top = 262
+    # crown moulding, frieze with the brass label, then the dark body the drawers sit in
+    t.add(f'<rect x="{CAB_L - 14}" y="{top}" width="{CAB_R - CAB_L + 28}" height="14" rx="2" fill="#7b5532"/>'
+          f'<rect x="{CAB_L - 6}" y="{top + 14}" width="{CAB_R - CAB_L + 12}" height="10" fill="#4a2f18"/>'
+          f'<rect x="{CAB_L}" y="{top + 24}" width="{CAB_R - CAB_L}" height="{H - top - 24}" fill="url(#cavity)"/>'
+          f'<rect x="{CAB_L}" y="{top + 24}" width="{CAB_R - CAB_L}" height="96" fill="url(#wood)"/>'
+          f'<rect x="{CAB_L + 18}" y="{top + 38}" width="{CAB_R - CAB_L - 36}" height="68" fill="none" stroke="#1d1208" stroke-opacity=".45"/>'
+          f'<rect x="{CAB_L}" y="{top + 24}" width="{SIDE}" height="{H - top - 24}" fill="url(#woodside)"/><rect x="{CAB_R - SIDE}" y="{top + 24}" width="{SIDE}" height="{H - top - 24}" fill="url(#woodside)"/>')
+    t.add(f'<rect x="{W / 2 - 120}" y="{top + 44}" width="240" height="56" rx="3" fill="url(#br)"/><rect x="{W / 2 - 110}" y="{top + 52}" width="220" height="40" fill="#fbf7ec"/>'
+          + t.text(W / 2, top + 79, "Card catalogue", 21, "type", INK, "middle"))
+    return t.save("Archive: the top of a wooden card catalogue cabinet. Each card below opens its repository.")
 
 
 def archive_card(code, title, desc, lang, repo, left):
-    """Cards sit two to a row at half width; the left one carries the route line at double scale."""
+    """One drawer of the cabinet, pulled open, its card lifted halfway out. Two drawers to a row at half
+    width, so everything here is drawn at twice the page scale."""
     H = CARD_H
     t = Tile(f"card-{code.lower()}", H)
-    t.defs.append('<filter id="paper"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="4" result="n"/>'
-                  '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .08 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>')
+    t.defs.append(WOOD + '<filter id="paper"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="4" result="n"/>'
+                  '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .08 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>'
+                  '<linearGradient id="cardshade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>')
     t.add(page_wall(t, H))
     if left:
         t.add(route_line(t, 0, H, scale=2))
-    x, y, w, h = (150, 24, W - 180, H - 48) if left else (30, 24, W - 180, H - 48)
-    t.add(f'<rect x="{x + 4}" y="{y + 6}" width="{w}" height="{h}" fill="#000" fill-opacity=".1"/><rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#fbf7ec"/>'
-          f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#000" filter="url(#paper)"/>')
-    t.add(f'<line x1="{x}" y1="{y + 70}" x2="{x + w}" y2="{y + 70}" stroke="#d9534f" stroke-width="2.5"/>')
-    for i in range(1, 6):
-        t.add(f'<line x1="{x}" y1="{y + 70 + i * 40}" x2="{x + w}" y2="{y + 70 + i * 40}" stroke="#8fb3d9" stroke-width="1.2"/>')
-    t.add(f'<circle cx="{x + w - 60}" cy="{y + h - 40}" r="10" fill="{PUTTY}"/>')
-    t.add(t.text(x + 40, y + 54, title, 52, "type", INK))
-    t.add(t.text(x + w - 40, y + 50, code, 30, "type", "#9a3a2a", "end"))
-    for i, l in enumerate(wrap(desc, 33, "type", w - 80)[:3]):
-        t.add(t.text(x + 40, y + 104 + i * 40, l, 33, "type", "#2b2b2b"))
-    t.add(t.text(x + 40, y + h - 32, lang, 28, "type", "#6b6459"))
+    s = 2
+    x0, x1 = (CAB_L * s, W) if left else (0, W - (W - CAB_R * s + W) + 0)
+    if not left:
+        x1 = CAB_R * s - W
+    # cabinet body and frame
+    t.add(f'<rect x="{x0}" y="0" width="{x1 - x0}" height="{H}" fill="url(#cavity)"/>')
+    side = (f'<rect x="{x0}" y="0" width="{SIDE * s}" height="{H}" fill="url(#woodside)"/>' if left else
+            f'<rect x="{x1 - SIDE * s}" y="0" width="{SIDE * s}" height="{H}" fill="url(#woodside)"/>')
+    mid = (f'<rect x="{W - 10}" y="0" width="10" height="{H}" fill="#4a2f18"/>' if left else f'<rect x="0" y="0" width="10" height="{H}" fill="#4a2f18"/>')
+    # the card, lifted out of its drawer
+    cx0, cx1 = (x0 + SIDE * s + 34, W - 44) if left else (44, x1 - SIDE * s - 34)
+    cw, cy = cx1 - cx0, 30
+    front = H - 104
+    rise = t.once([(0, "transform:translateY(150px)"), (100, "transform:none")], 1.6, .4 + (0 if left else .25))
+    body = (f'<rect x="{cx0}" y="{cy}" width="{cw}" height="{H}" fill="#fbf7ec"/><rect x="{cx0}" y="{cy}" width="{cw}" height="{H}" fill="#000" filter="url(#paper)"/>'
+            f'<line x1="{cx0}" y1="{cy + 76}" x2="{cx1}" y2="{cy + 76}" stroke="#d9534f" stroke-width="2.5"/>'
+            + "".join(f'<line x1="{cx0}" y1="{cy + 76 + i * 38}" x2="{cx1}" y2="{cy + 76 + i * 38}" stroke="#8fb3d9" stroke-width="1.2"/>' for i in range(1, 7))
+            + t.text(cx0 + 34, cy + 56, title, 50, "type", INK) + t.text(cx1 - 34, cy + 52, code, 28, "type", "#9a3a2a", "end")
+            + "".join(t.text(cx0 + 34, cy + 106 + i * 38, l, 30, "type", "#2b2b2b") for i, l in enumerate(wrap(desc, 30, "type", cw - 68)[:3]))
+            + t.text(cx1 - 34, cy + 106 + 3 * 38, lang, 26, "type", "#6b6459", "end")
+            + f'<rect x="{cx0}" y="{cy}" width="{cw}" height="{H}" fill="url(#cardshade)"/>')
+    t.add(f'<g class="{rise}">{body}</g>')
+    # the drawer front hides the bottom of the card
+    fx0, fx1 = (x0 + SIDE * s, W - 10) if left else (10, x1 - SIDE * s)
+    t.add(f'<rect x="{fx0}" y="{front}" width="{fx1 - fx0}" height="{H - front}" fill="url(#wood)"/><rect x="{fx0}" y="{front}" width="{fx1 - fx0}" height="5" fill="#8a6038"/>'
+          f'<rect x="{fx0 + 18}" y="{front + 18}" width="{fx1 - fx0 - 36}" height="{H - front - 30}" fill="none" stroke="#1d1208" stroke-opacity=".45" stroke-width="2"/>')
+    mx = (fx0 + fx1) / 2
+    t.add(f'<rect x="{mx - 84}" y="{front + 24}" width="168" height="46" rx="3" fill="url(#br)"/><rect x="{mx - 74}" y="{front + 31}" width="148" height="32" fill="#fbf7ec"/>'
+          + t.text(mx, front + 55, code, 24, "type", INK, "middle")
+          + f'<path d="M{mx - 40},{front + 80} q40,16 80,0" stroke="url(#br)" stroke-width="8" fill="none" stroke-linecap="round"/>')
+    t.add(side + mid)
     return t.save(f"Archive card {code}: {title}. {desc}")
 
 
@@ -294,9 +342,13 @@ PC_H = 400
 def shop_head():
     H = 280
     t = Tile("shop", H)
+    t.defs.append(WOOD)
     t.add(page_wall(t, H))
-    t.add(route_line(t, 0, H, stations=[(70, "S")]))
-    t.add(room_plate(t, 96, 40, "S", ("Shop", "Take a postcard on your way out")))
+    t.add(f'<rect x="{CAB_L - 10}" y="0" width="{CAB_R - CAB_L + 20}" height="18" fill="#6b4626"/><rect x="{CAB_L - 10}" y="18" width="{CAB_R - CAB_L + 20}" height="6" fill="#3a2512"/>'
+          f'<rect x="{CAB_L + 10}" y="24" width="26" height="22" fill="#3a2512"/><rect x="{CAB_R - 36}" y="24" width="26" height="22" fill="#3a2512"/>'
+          f'<ellipse cx="{W / 2}" cy="50" rx="{(CAB_R - CAB_L) / 2:.0f}" ry="8" fill="#000" fill-opacity=".12"/>')
+    t.add(route_line(t, 0, H, stations=[(110, "S")]))
+    t.add(room_plate(t, 96, 80, "S", ("Shop", "Take a postcard on your way out")))
     for i in range(3):
         x = 660 + i * 150
         rot = (-3, 2, -1)[i]
