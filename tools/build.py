@@ -148,7 +148,9 @@ Research supervised by Prof. M. Bhuvaneswari, VIT."""),
 
 
 def img(name, alt, link=None, width="100%"):
-    tag = f'<img src="./assets/{name}.svg" width="{width}" align="top" alt="{alt}" />'
+    import hashlib
+    v = hashlib.sha1(open(os.path.join(OUT, f"{name}.svg"), "rb").read()).hexdigest()[:8]   # bust GitHub's image cache on every change
+    tag = f'<img src="./assets/{name}.svg?v={v}" width="{width}" align="top" alt="{alt}" />'
     return f'<a href="{link}">{tag}</a>' if link else tag
 
 
